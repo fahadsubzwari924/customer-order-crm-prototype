@@ -1,0 +1,32 @@
+/* Tokens: build-spec §12 visual notes (no designer), 2026-12-11T15:10Z */
+/*
+ * Tone: formal, serious, respectful, matter-of-fact (an operations tool a sales
+ * and ops team checks daily). Dense layout. Steel blue accent stays clearly apart
+ * from the green "In CRM" and red "Failed" status colours.
+ * Hex values belong only in this file; components use utilities or var(--...).
+ */
+@theme {
+  /* Color */
+  --color-ground: #f4f6f8;          /* page background */
+  --color-surface: #ffffff;         /* cards, panels */
+  --color-text: #14202b;            /* body text, headings */
+  --color-muted: #536170;           /* secondary text (4.5:1 on ground and surface) */
+  --color-accent: #1f5f8b;          /* primary action, links (6.8:1 with white) */
+  --color-accent-contrast: #ffffff; /* text on accent */
+  --color-border: #d7dde4;          /* dividers, card outlines */
+  --color-danger: #b42318;          /* errors, "Failed" */
+  --color-success: #1e7b4f;         /* "In CRM" */
+
+  /* Type. --font-brand (IBM Plex Sans) and --font-plex-mono (IBM Plex Mono) come from next/font/local in app/layout.tsx. */
+  --font-sans: var(--font-brand), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: var(--font-sans); /* headings: IBM Plex Sans 600 */
+  --font-mono: var(--font-plex-mono), ui-monospace, SFMono-Regular, Menlo, monospace; /* record ids and amounts */
+
+  /* Radius */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+
+  /* Spacing: 4 px base. p-2 = 8px, p-4 = 16px, p-6 = 24px, p-8 = 32px. */
+  --spacing: 4px;
+}
