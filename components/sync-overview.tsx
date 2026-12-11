@@ -35,16 +35,16 @@ export function SyncOverview() {
             <span className="h-6 w-40 rounded-sm bg-border" aria-hidden />
           )}
         </div>
-        <PageHeading>Every new customer and order reaches the CRM once</PageHeading>
+        <PageHeading>Every new customer and order reaches HubSpot once</PageHeading>
         <p className="max-w-3xl text-sm text-muted sm:text-base">
-          Demo: new customers and orders reach your CRM by themselves, with sample data
+          Demo: new customers and orders reach HubSpot by themselves, with sample data
         </p>
         <div className="flex flex-wrap gap-2">
           <Link href="/app" className={btnSecondary}>
             Open your app
           </Link>
           <Link href="/crm" className={btnSecondary}>
-            See what the CRM holds
+            See what HubSpot holds
           </Link>
         </div>
       </section>
@@ -81,7 +81,7 @@ type Apply = (d: Snapshot) => void;
 
 function OverviewReady({ data, apply, refresh }: { data: Snapshot; apply: Apply; refresh: () => void }) {
   const counters = [
-    { label: "In CRM", value: data.counters.inCrm, tone: "text-success" },
+    { label: "In HubSpot", value: data.counters.inCrm, tone: "text-success" },
     { label: "On its way", value: data.counters.onItsWay, tone: "text-accent" },
     { label: "Needs attention", value: data.counters.needsAttention, tone: data.counters.needsAttention ? "text-danger" : "text-text" },
   ];
@@ -140,7 +140,7 @@ function ExistingCard({ data, apply }: { data: Snapshot; apply: Apply }) {
       {data.move.state === "idle" && (
         <p className="text-sm">
           {plural(customers, "customer", "customers")} and {plural(orders, "order", "orders")} from before the sync aren&apos;t in
-          the CRM yet.
+          HubSpot yet.
         </p>
       )}
       {running && (
@@ -308,7 +308,7 @@ function FailurePanel({ data, apply }: { data: Snapshot; apply: Apply }) {
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p id="outage-label" className="text-sm font-medium">
-            CRM is down
+            HubSpot is down
           </p>
           <p id="outage-help" className="mt-0.5 text-xs text-muted">
             Every call to HubSpot gets a 503 before it leaves the app. Records retry after 2, 4 and 8 s, then show under Needs attention.
@@ -334,7 +334,7 @@ function FailurePanel({ data, apply }: { data: Snapshot; apply: Apply }) {
       </div>
       {data.outage && (
         <p role="status" className="text-xs font-medium text-danger">
-          The CRM is down for your demo. New records will retry, then fail.
+          HubSpot is down for your demo. New records will retry, then fail.
         </p>
       )}
 
@@ -345,7 +345,7 @@ function FailurePanel({ data, apply }: { data: Snapshot; apply: Apply }) {
           onClick={() => void send({ loseNextReply: true }, "lose")}
           className={btnSecondary}
         >
-          Lose the CRM&apos;s next reply
+          Lose HubSpot&apos;s next reply
         </button>
         <p className="text-xs text-muted">
           {data.loseNextReply
@@ -368,16 +368,17 @@ function RealVsMocked() {
       <h2 id="real-heading" className={h2Class}>
         What&apos;s real and what&apos;s mocked
       </h2>
+      <p className="font-semibold">HubSpot stands in for your CRM.</p>
       <p>
         <span className="font-semibold">Real:</span> the sync rules (queue, retries, match keys, resend) and every write to a free HubSpot
-        test account, standing in for your CRM.
+        test account.
       </p>
       <p>
         <span className="font-semibold">Mocked:</span> &quot;Your app&quot; is a sample stand-in for your Node.js app; customers and
         orders are sample data; the two failure switches act just before the HubSpot call.
       </p>
       <p>
-        <span className="font-semibold">In your build:</span> the queue lives in your PostgreSQL and the target is your CRM&apos;s REST
+        <span className="font-semibold">In your build:</span> the queue lives in your PostgreSQL and the target is your own system&apos;s REST
         API.
       </p>
     </section>

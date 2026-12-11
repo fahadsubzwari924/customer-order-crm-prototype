@@ -10,7 +10,7 @@ import type { CrmContact, CrmDeal, CrmMode } from "@/lib/sync-types";
 type Data = { crm: CrmMode; contacts: CrmContact[]; deals: CrmDeal[] };
 type State = { kind: "loading" } | { kind: "error"; message: string } | { kind: "ready"; data: Data };
 
-const LOAD_ERROR = "Couldn't load the CRM records.";
+const LOAD_ERROR = "Couldn't load the HubSpot records.";
 
 function amount(text: string): string {
   const n = Number(text);
@@ -40,9 +40,9 @@ export function CrmView() {
         <div className="flex flex-wrap items-center gap-2">
           {state.kind === "ready" ? <CrmChip mode={state.data.crm} /> : <span aria-hidden className="h-6 w-40 rounded-sm bg-border" />}
         </div>
-        <PageHeading>What the CRM holds</PageHeading>
+        <PageHeading>What HubSpot holds</PageHeading>
         <p className="max-w-3xl text-sm text-muted sm:text-base">
-          Read back from the CRM itself, so you can check that each customer and order is there once, with the same fields every
+          Read back from HubSpot itself, so you can check that each customer and order is there once, with the same fields every
           time.
         </p>
         {state.kind === "ready" && state.data.crm === "hubspot" && (
@@ -59,7 +59,7 @@ export function CrmView() {
       {state.kind === "loading" && (
         <div aria-busy="true" className="flex flex-col gap-4">
           <p className="flex items-center gap-2 text-sm text-muted">
-            <Spinner className="text-accent" /> Loading CRM records
+            <Spinner className="text-accent" /> Loading HubSpot records
           </p>
           <div className="h-64 animate-pulse rounded-lg bg-border" />
           <div className="h-64 animate-pulse rounded-lg bg-border" />
@@ -74,7 +74,7 @@ export function CrmView() {
               Contacts: {state.data.contacts.length}
             </h2>
             {state.data.contacts.length === 0 ? (
-              <p className="px-4 py-4 text-sm sm:px-5">No records in the CRM yet.</p>
+              <p className="px-4 py-4 text-sm sm:px-5">No records in HubSpot yet.</p>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[44rem] text-left text-sm">
@@ -111,7 +111,7 @@ export function CrmView() {
               Deals: {state.data.deals.length}
             </h2>
             {state.data.deals.length === 0 ? (
-              <p className="px-4 py-4 text-sm sm:px-5">No records in the CRM yet.</p>
+              <p className="px-4 py-4 text-sm sm:px-5">No records in HubSpot yet.</p>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[44rem] text-left text-sm">
@@ -161,7 +161,7 @@ export function CrmView() {
                   App field
                 </th>
                 <th scope="col" className="px-4 py-2 font-medium">
-                  CRM field
+                  HubSpot field
                 </th>
               </tr>
             </thead>

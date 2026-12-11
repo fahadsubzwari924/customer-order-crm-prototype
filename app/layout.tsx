@@ -21,8 +21,8 @@ const mono = localFont({
 });
 
 export const metadata: Metadata = {
-  title: `${PRODUCT_NAME} | Customer and order sync to your CRM`,
-  description: "Demo: new customers and orders reach your CRM by themselves, once, with failures you can see and resend.",
+  title: `${PRODUCT_NAME} | Customer and order sync to HubSpot`,
+  description: "Demo: new customers and orders reach HubSpot by themselves, once, with failures you can see and resend.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

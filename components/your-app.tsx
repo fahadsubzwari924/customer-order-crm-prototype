@@ -33,7 +33,7 @@ export function YourApp() {
         <p className="text-xs font-semibold tracking-wide text-muted uppercase">Your app (sample)</p>
         <PageHeading>Sign up a customer and place an order</PageHeading>
         <p className="max-w-3xl text-sm text-muted sm:text-base">
-          This page stands in for your Node.js app. Nobody copies anything: each new customer and order is queued for the CRM the
+          This page stands in for your Node.js app. Nobody copies anything: each new customer and order is queued for HubSpot the
           moment it&apos;s saved.
         </p>
       </section>
@@ -125,7 +125,7 @@ function SignUpForm({ onCreated }: { onCreated: (id: string) => void }) {
     }
     setValues(EMPTY);
     setErrors({});
-    setSuccess({ text: `Account created for ${r.data.customer.name}. Sending it to the CRM now.` });
+    setSuccess({ text: `Account created for ${r.data.customer.name}. Sending it to HubSpot now.` });
     onCreated(r.data.customer.id);
   }
 
@@ -252,7 +252,7 @@ function OrderForm({
       else setFormError(r.message);
       return;
     }
-    setSuccess(`Order ${r.data.order.id} placed. Sending it to the CRM now.`);
+    setSuccess(`Order ${r.data.order.id} placed. Sending it to HubSpot now.`);
     onPlaced();
   }
 

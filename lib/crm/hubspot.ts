@@ -43,13 +43,13 @@ async function call(path: string, init: { method: string; body?: unknown }): Pro
   } catch (err) {
     const timedOut = err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError");
     throw timedOut
-      ? new CrmError("temporary", "timeout", "CRM didn't answer within 8 s")
-      : new CrmError("temporary", "network", "Couldn't reach the CRM");
+      ? new CrmError("temporary", "timeout", "HubSpot didn't answer within 8 s")
+      : new CrmError("temporary", "network", "Couldn't reach HubSpot");
   }
   const body = (await res.json().catch(() => null)) as Json | null;
   if (res.ok) return body;
   const message = typeof body?.message === "string" ? clip(body.message) : `HTTP ${res.status}`;
-  if (res.status === 401 || res.status === 403) throw new CrmError("auth", String(res.status), "CRM refused the access key");
+  if (res.status === 401 || res.status === 403) throw new CrmError("auth", String(res.status), "HubSpot refused the access key");
   if (res.status === 429 || res.status >= 500) throw new CrmError("temporary", String(res.status), message);
   throw new CrmError("permanent", String(res.status), message);
 }
@@ -57,12 +57,12 @@ async function call(path: string, init: { method: string; body?: unknown }): Pro
 function firstResult(body: Json | null): { id: string; created: boolean } {
   const errors = Array.isArray(body?.errors) ? (body.errors as Json[]) : [];
   if (errors.length) {
-    const m = typeof errors[0].message === "string" ? clip(errors[0].message) : "The CRM rejected the record";
+    const m = typeof errors[0].message === "string" ? clip(errors[0].message) : "HubSpot rejected the record";
     throw new CrmError("permanent", "400", m);
   }
   const results = Array.isArray(body?.results) ? (body.results as Json[]) : [];
   const r = results[0];
-  if (!r || typeof r.id !== "string") throw new CrmError("temporary", "502", "The CRM answered without a record id");
+  if (!r || typeof r.id !== "string") throw new CrmError("temporary", "502", "HubSpot answered without a record id");
   return { id: r.id, created: r.new === true };
 }
 
@@ -114,14 +114,14 @@ async function upsertContactFallback(input: ContactInput): Promise<UpsertResult>
   try {
     const found = await call(`/crm/v3/objects/contacts/${encodeURIComponent(input.email)}?idProperty=email`, { method: "GET" });
     const id = typeof found?.id === "string" ? found.id : "";
-    if (!id) throw new CrmError("temporary", "502", "The CRM answered without a record id");
+    if (!id) throw new CrmError("temporary", "502", "HubSpot answered without a record id");
     await call(`/crm/v3/objects/contacts/${id}`, { method: "PATCH", body: { properties: props(input) } });
     return { id, created: false };
   } catch (err) {
     if (!(err instanceof CrmError && err.code === "404")) throw err;
   }
   const made = await call(`/crm/v3/objects/contacts`, { method: "POST", body: { properties: props(input) } });
-  if (typeof made?.id !== "string") throw new CrmError("temporary", "502", "The CRM answered without a record id");
+  if (typeof made?.id !== "string") throw new CrmError("temporary", "502", "HubSpot answered without a record id");
   return { id: made.id, created: true };
 }
 

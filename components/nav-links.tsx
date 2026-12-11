@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 const LINKS = [
   { href: "/", label: "Sync" },
   { href: "/app", label: "Your app (sample)" },
-  { href: "/crm", label: "CRM" },
+  { href: "/crm", label: "HubSpot" },
 ];
 
 // Same links without the "current page" mark, shown while the path is read at runtime.

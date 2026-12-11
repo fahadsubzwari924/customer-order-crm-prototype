@@ -267,7 +267,7 @@ function plural(n: number, one: string, many: string): string {
 function alreadyInCrmText(ws: Workspace): string {
   const cust = ws.customers.filter((c) => c.group === "existing" && ws.items.get(c.id)?.status === "in_crm").length;
   const ord = ws.orders.filter((o) => o.group === "existing" && ws.items.get(o.id)?.status === "in_crm").length;
-  return `Nothing new to move. Already in the CRM: ${plural(cust, "customer", "customers")} and ${plural(ord, "order", "orders")}.`;
+  return `Nothing new to move. Already in HubSpot: ${plural(cust, "customer", "customers")} and ${plural(ord, "order", "orders")}.`;
 }
 
 export type MoveStart = { ok: true } | { ok: false; message: string };
@@ -333,9 +333,9 @@ function finishMoveIfSettled(ws: Workspace) {
 class LostReply extends Error {}
 
 function resultText(item: SyncItem, created: boolean, wasSaved: boolean): string {
-  if (created) return "Added to CRM";
-  if (wasSaved) return "Already in CRM, updated";
-  return item.kind === "customer" ? "Matched to an existing contact, updated" : "Already in CRM, updated";
+  if (created) return "Added to HubSpot";
+  if (wasSaved) return "Already in HubSpot, updated";
+  return item.kind === "customer" ? "Matched to an existing contact, updated" : "Already in HubSpot, updated";
 }
 
 async function send(ws: Workspace, item: SyncItem): Promise<void> {
@@ -351,7 +351,7 @@ async function send(ws: Workspace, item: SyncItem): Promise<void> {
     // Check the mapped fields before sending: a bad email never reaches the CRM.
     if (!isEmailShape(customer.email.trim())) {
       item.status = "failed";
-      item.reason = `Not sent: email isn't valid for the CRM (${customer.email})`;
+      item.reason = `Not sent: email isn't valid for HubSpot (${customer.email})`;
       item.updatedAt = now;
       return;
     }
@@ -365,7 +365,7 @@ async function send(ws: Workspace, item: SyncItem): Promise<void> {
   item.tries += 1;
   const n = item.tries;
   try {
-    if (ws.outage) throw new CrmError("temporary", "503", "CRM unavailable (simulated outage)");
+    if (ws.outage) throw new CrmError("temporary", "503", "HubSpot unavailable (demo outage)");
     let res;
     if (customer) {
       res = await adapter.upsertContact(toContact(customer));
@@ -389,24 +389,24 @@ async function send(ws: Workspace, item: SyncItem): Promise<void> {
     const at = Date.now();
     item.updatedAt = at;
     if (err instanceof CrmError && err.kind === "permanent") {
-      const msg = `CRM said: ${err.message}`;
+      const msg = `HubSpot said: ${err.message}`;
       item.attempts.push({ n, round: item.round, at, ok: false, result: msg });
       item.status = "failed";
       item.reason = msg;
       return;
     }
     if (err instanceof CrmError && err.kind === "auth") {
-      item.attempts.push({ n, round: item.round, at, ok: false, result: "CRM refused the access key" });
+      item.attempts.push({ n, round: item.round, at, ok: false, result: "HubSpot refused the access key" });
       item.status = "failed";
-      item.reason = "CRM refused the access key";
+      item.reason = "HubSpot refused the access key";
       return;
     }
     const code = err instanceof LostReply ? "timeout" : err instanceof CrmError ? err.code : "error";
-    const result = err instanceof LostReply ? "Saved in CRM, but no reply (timeout)" : `CRM didn't answer (${code})`;
+    const result = err instanceof LostReply ? "Saved in HubSpot, but no reply (timeout)" : `HubSpot didn't answer (${code})`;
     item.attempts.push({ n, round: item.round, at, ok: false, result });
     if (n >= MAX_TRIES) {
       item.status = "failed";
-      item.reason = `CRM didn't answer (${code}) after ${MAX_TRIES} tries`;
+      item.reason = `HubSpot didn't answer (${code}) after ${MAX_TRIES} tries`;
     } else {
       item.status = "retrying";
       item.reason = null;
@@ -478,7 +478,7 @@ export function ensureWorker() {
 export function statusLabel(ws: Workspace, item: SyncItem): string {
   switch (item.status) {
     case "not_in_crm":
-      return "Not in CRM yet";
+      return "Not in HubSpot yet";
     case "on_its_way":
       return "On its way";
     case "retrying":
@@ -488,7 +488,7 @@ export function statusLabel(ws: Workspace, item: SyncItem): string {
       return `Waiting for customer ${o?.customerId ?? ""}`.trim();
     }
     case "in_crm":
-      return "In CRM";
+      return "In HubSpot";
     case "failed":
       return "Failed";
     case "held":

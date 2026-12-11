@@ -7,7 +7,7 @@ import { crmAdapter } from "@/lib/sync";
 // Without the key: { crm: "not_connected" } and empty lists (the page shows "CRM not connected: the server has no HubSpot key yet.").
 // ?simulate=empty returns empty lists (QA for the empty state).
 export async function GET(req: NextRequest) {
-  const simulated = await simulate(req, "Couldn't load the CRM records.");
+  const simulated = await simulate(req, "Couldn't load the HubSpot records.");
   if (simulated) return simulated;
   const crm = serverCrmMode();
   if (crm !== "hubspot" || req.nextUrl.searchParams.get("simulate") === "empty") {
@@ -20,8 +20,8 @@ export async function GET(req: NextRequest) {
   } catch (err) {
     const message =
       err instanceof CrmError && err.kind === "auth"
-        ? "Couldn't load the CRM records. The CRM refused the access key."
-        : "Couldn't load the CRM records.";
+        ? "Couldn't load the HubSpot records. HubSpot refused the access key."
+        : "Couldn't load the HubSpot records.";
     return Response.json({ message }, { status: 502 });
   }
 }

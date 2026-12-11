@@ -11,7 +11,7 @@ export async function PATCH(req: NextRequest, ctx: RouteContext<"/api/customers/
   const item = ws.items.get(id);
   if (!customer || !item) return Response.json({ message: "We can't find that customer." }, { status: 404 });
   if (item.status === "in_crm") {
-    return Response.json({ message: "This customer is already in the CRM. Nothing to resend." }, { status: 409 });
+    return Response.json({ message: "This customer is already in HubSpot. Nothing to resend." }, { status: 409 });
   }
   const body = await jsonBody(req);
   const email = typeof body.email === "string" ? body.email.trim() : "";
