@@ -1,41 +1,65 @@
-# OrderSync: pitch prototype
+# OrderSync: customers and orders reach your CRM by themselves, once
 
-Demo data only. The sample app resets on every deploy and restart. Live demo: see the link in this repository's About section.
+**What this is:** a small demo of a sample web app where customers sign up and place orders. Each new customer and order goes to the CRM by itself, exactly once, and anything that doesn't go through waits in a list where your team can send it again.
 
-## What it shows
-Every new customer and order in a web app reaches the CRM once, by itself, and anything that doesn't go through shows up in a "Needs attention" list where the team can send it again. Hero flow: open the sync overview, move the records from before the sync (hand-entered contacts are matched, not duplicated), fix the one customer the CRM won't take, sign up a customer and place an order in the sample app, then turn on "CRM is down" and watch an order retry, fail and go through on "Resend", still as one record.
+**Live demo:** https://web-production-57466df2.up.railway.app
 
-## Run locally
-Requirements: Node >= 20.9
+## How it works
 
-    npm install
-    npm run dev            # http://localhost:3000
+```mermaid
+flowchart TD
+    A["Customer signs up or places an order"] --> B["Your app saves it, plus a 'to send' entry"]
+    B --> C["Sync sends it to the CRM"]
+    C --> D{"CRM looks it up by key<br/>email or order number"}
+    D -->|"found"| E["Update it"]
+    D -->|"not found"| F["Create it"]
+    E --> G["Status: In CRM, one record"]
+    F --> G
+    C -->|"CRM down or no reply"| H["Tries again by itself<br/>after 2, 4 and 8 s"]
+    H -->|"works"| D
+    H -->|"still failing after 4 tries"| I["Needs attention list"]
+    I -->|"you press Resend"| C
+```
 
-## Production
+The one-time move of your existing records uses the same path:
 
-    npm run build && npm start   # binds 0.0.0.0:$PORT
+```mermaid
+flowchart LR
+    M["Move existing records"] --> K{"Same key already in the CRM?"}
+    K -->|"yes, typed in by hand"| U["Matched and updated, not copied"]
+    K -->|"no"| N["Created once"]
+    K -->|"bad data, like a broken email"| X["Needs attention: fix it, then Save and resend"]
+```
 
-## Health
-GET /api/health -> {"status":"ok","crm":"simulated"}   ("hubspot" when the token variable is set; the token itself is never shown)
+## What you asked for, and where to see it
 
-## Environment variables
-See .env.example. Names only; values live in Railway variables.
-- HUBSPOT_ACCESS_TOKEN (optional): a HubSpot private app token. With it, the sync writes to a free HubSpot test account; without it, a built-in simulated CRM with the same interface is used. Read only by server code.
+| What you asked for | Where to see it in the demo | What to click |
+|---|---|---|
+| A new customer or order shows up in the CRM within minutes, with the same fields every time | "Your app (sample)", then "CRM" | Create account, Place order, then open CRM: one contact and one deal, every field filled. The field list is at the bottom of the CRM page |
+| Existing records moved over once, without duplicates | "Sync" page, "Records from before the sync" | Move existing records, then Run the move again: nothing new is added, and the 2 contacts typed in by hand are matched, not doubled |
+| Anything that doesn't go through is visible, and your team can send it again | "Sync" page, "Needs attention" | Turn on "CRM is down", place an order, wait about 20 s, turn it off, press Resend |
 
-## How the sync works
-- Queue: every new customer and order adds a queue item; a worker sends due items every second. An order waits until its customer is in the CRM.
-- No duplicates: contacts are "update or create" by email, deals by the app's order number (`app_order_id`). A resend, a retry after a lost reply and a repeated move all land on the same CRM record.
-- Temporary errors (timeout, 429, 5xx) retry after 2, 4 and 8 s (demo timings), then show as "Failed" under Needs attention. Bad data (an email the CRM won't take) is never sent and waits for a fix.
-- One config file maps app fields to CRM fields: `lib/crm-mapping.ts`. CRM adapters: `lib/crm/adapter.ts` (interface), `lib/crm/hubspot.ts`, `lib/crm/simulated.ts`.
-- In your app this queue is a table in your PostgreSQL, written in the same transaction as the customer or order, so a restart can't lose a record. The demo keeps it in memory, one workspace per browser.
+## Try it in 2 minutes
 
-## Demo flags
-?simulate=slow  (4 s delay)   ?simulate=error  (500 from the API)   ?crm=simulated  (fresh demo on the simulated CRM)   ?crm=auto  (fresh demo on the server's CRM mode)   /crm?simulate=empty  (empty CRM tables)
+1. Open "Your app (sample)". Sign up a customer with any name and an email ending in @example.com, then place an order for them.
+2. Open "CRM". The new contact and deal are there, once.
+3. Back on "Sync", turn on "CRM is down". Place another order. Within about 20 s it shows "Failed" with the reason, under "Needs attention".
+4. Turn "CRM is down" off and press Resend. It goes through, and the CRM page still shows that order once.
+5. Press "Move existing records". Older customers and orders go over once; one customer with a broken email waits for you to fix it.
 
-## Scope
-Included: live sync of new sign-ups and orders; failures you can see and resend ("CRM is down" switch, "Lose the CRM's next reply"); one-time move of existing records with no duplicates.
-Not included: auth, payments, the real app and database, the client's own CRM, syncing edits or deletes, failure alerts by email or Slack.
-Next steps: the outbox table in PostgreSQL, the adapter for the client's CRM, alerts.
+The CRM here is a free HubSpot test account (or a built-in simulated one), standing in for your CRM. Everything is sample data. "Reset demo" on the Sync page starts again.
 
-## Verification
-Checked by hand in Chrome on 2026-12-11 (desktop and mobile 375 px). No automated tests by design.
+---
+
+## For developers
+
+- Stack: Next.js 16 (App Router, TypeScript), one service. No database: the demo keeps the queue in memory, one workspace per browser. In a real build the "to send" entry is a table in your PostgreSQL, written in the same transaction as the customer or order, so a restart can't lose a record.
+- Run locally (Node >= 20.9): `npm install`, then `npm run dev` (http://localhost:3000). Production: `npm run build && npm start` (binds 0.0.0.0:$PORT).
+- Health: `GET /api/health` returns `{"status":"ok","crm":"simulated"}` (or `"hubspot"`).
+- Environment variables (names only, see `.env.example`): `HUBSPOT_ACCESS_TOKEN`, optional. Set it and the sync writes to HubSpot; leave it empty and it uses the simulated CRM. Read by server code only.
+- Where the logic lives:
+  - `lib/sync.ts`: queue, worker, retries, resend, the one-time move.
+  - `lib/crm/adapter.ts`: the CRM interface. `lib/crm/hubspot.ts` and `lib/crm/simulated.ts` implement it; another CRM means one more file like these.
+  - `lib/crm-mapping.ts`: the one place that maps app fields to CRM fields.
+- Demo flags: `?simulate=slow` (4 s delay), `?simulate=error` (API error), `?crm=simulated` or `?crm=auto` (fresh demo in that CRM mode), `/crm?simulate=empty`.
+- Checked by hand in Chrome on 2026-12-11 (desktop and 375 px mobile). No automated tests by design.
