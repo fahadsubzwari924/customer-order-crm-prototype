@@ -135,9 +135,9 @@ function buildWorkspace(id: string): Workspace {
     ...customers.map((c) => ({ id: c.id, kind: "customer" as const, date: c.signedUp, group: c.group })),
     ...orders.map((o) => ({ id: o.id, kind: "order" as const, date: o.date, group: o.group })),
   ].sort((a, b) => a.date.localeCompare(b.date) || (a.kind === b.kind ? 0 : a.kind === "customer" ? -1 : 1) || a.id.localeCompare(b.id));
+  // Seed records start outside HubSpot; only "Move existing records" queues them.
   for (const r of all) {
-    const queued = r.group === "recent";
-    ws.items.set(r.id, newItem(r.id, r.kind, ++ws.seq, queued ? "on_its_way" : "not_in_crm", now + FIRST_SEND_DELAY_MS));
+    ws.items.set(r.id, newItem(r.id, r.kind, ++ws.seq, "not_in_crm", now + FIRST_SEND_DELAY_MS));
   }
   return ws;
 }
@@ -553,7 +553,12 @@ export type AttentionItem = {
 
 export function snapshot(ws: Workspace) {
   const items = [...ws.items.values()];
-  const rows = items.sort((a, b) => b.seq - a.seq).map((i) => rowFor(ws, i));
+  // Sync activity lists only records that were queued or sent; untouched seed records live in the
+  // "Records from before the sync" card until the move picks them up.
+  const rows = items
+    .filter((i) => i.status !== "not_in_crm")
+    .sort((a, b) => b.seq - a.seq)
+    .map((i) => rowFor(ws, i));
 
   const inCrm = items.filter((i) => i.status === "in_crm").length;
   const onItsWay = items.filter((i) => ACTIVE.includes(i.status) && !isBlockedOrder(ws, i)).length;

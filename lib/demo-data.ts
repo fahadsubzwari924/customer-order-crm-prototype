@@ -1,12 +1,13 @@
 // seed v1: sample data for the demo (UK trade customers ordering packaging supplies).
 // The sync went live on 2026-12-10. "existing" records were created before that and
-// are not in the CRM yet; "recent" records arrived today and sync on their own.
+// are not in the CRM yet and reach it only through "Move existing records". Nothing starts
+// pre-synced, so a fresh demo (or Reset demo) shows an empty Sync activity table.
 // Every workspace starts from a copy of this file; nothing here is real data.
 
 export const SEED_VERSION = "seed v1";
 export const SYNC_LIVE_DATE = "2026-12-10";
 
-export type Group = "existing" | "recent" | "new";
+export type Group = "existing" | "new";
 export type OrderStatus = "Paid" | "Awaiting payment" | "Cancelled";
 
 export type Product = { id: string; name: string; pricePence: number; orderable: boolean };
@@ -55,9 +56,6 @@ export const seedCustomers: Customer[] = [
   { id: "CUS-1005", firstName: "Marek", lastName: "Nowak", email: "marek.nowak@example.com", phone: "", company: "", signedUp: "2026-11-15", group: "existing" },
   { id: "CUS-1006", firstName: "Tom", lastName: "Okafor", email: "tom.okafor@example.com", phone: "+447700900106", company: "Okafor Print Studio", signedUp: "2026-11-19", group: "existing" },
   { id: "CUS-1007", firstName: "Siobhan", lastName: "Gallagher", email: "siobhan.gallagher@example.com", phone: "+447700900107", company: "Gallagher Gifts", signedUp: "2026-11-30", group: "existing" },
-  { id: "CUS-1008", firstName: "Aisha", lastName: "Rahman", email: "aisha.rahman@example.com", phone: "+447700900108", company: "Rahman Tea Rooms", signedUp: "2026-12-11", group: "recent" },
-  { id: "CUS-1009", firstName: "George", lastName: "Whitfield", email: "george.whitfield@example.com", phone: "+447700900109", company: "Whitfield Bikes", signedUp: "2026-12-11", group: "recent" },
-  { id: "CUS-1010", firstName: "Hannah", lastName: "Lloyd", email: "hannah.lloyd@example.com", phone: "+447700900110", company: "Lloyd & Co Florists", signedUp: "2026-12-11", group: "recent" },
 ];
 
 function order(id: string, customerId: string, productId: string, quantity: number, status: OrderStatus, date: string, group: Group): Order {
@@ -75,9 +73,6 @@ export const seedOrders: Order[] = [
   order("ORD-2007", "CUS-1006", "sample-pack", 1, "Paid", "2026-11-27", "existing"),
   order("ORD-2008", "CUS-1007", "tissue-paper", 1, "Cancelled", "2026-12-02", "existing"),
   order("ORD-2009", "CUS-1003", "kraft-mailer", 10, "Paid", "2026-12-08", "existing"),
-  order("ORD-2010", "CUS-1008", "kraft-mailer", 1, "Paid", "2026-12-11", "recent"),
-  order("ORD-2011", "CUS-1009", "packing-tape", 5, "Awaiting payment", "2026-12-11", "recent"),
-  order("ORD-2012", "CUS-1010", "kraft-mailer", 4, "Paid", "2026-12-11", "recent"),
 ];
 
 export const FIRST_NEW_CUSTOMER = 1011;

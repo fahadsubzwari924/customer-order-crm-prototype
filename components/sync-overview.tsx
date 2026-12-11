@@ -432,6 +432,15 @@ function SyncActivity({ data, apply }: { data: Snapshot; apply: Apply }) {
           {error}
         </p>
       )}
+      {data.rows.length === 0 ? (
+        <p className="px-4 py-4 text-sm text-muted sm:px-5">
+          Nothing sent yet. Create an account or place an order in{" "}
+          <Link href="/app" className="font-medium text-accent underline underline-offset-2">
+            Your app
+          </Link>
+          .
+        </p>
+      ) : (
       <div className="overflow-x-auto">
         <table className="w-full min-w-[40rem] text-left text-sm">
           <thead className="text-xs text-muted">
@@ -482,6 +491,7 @@ function SyncActivity({ data, apply }: { data: Snapshot; apply: Apply }) {
           </tbody>
         </table>
       </div>
+      )}
     </section>
   );
 }
