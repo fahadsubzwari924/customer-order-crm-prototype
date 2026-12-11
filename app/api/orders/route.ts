@@ -32,7 +32,7 @@ export async function POST(req: NextRequest) {
       { status: 400 },
     );
   }
-  const held = ws.mode === "hubspot" && !allowCrmWrite(clientIp(req.headers));
+  const held = !allowCrmWrite(clientIp(req.headers));
   const o = addOrder(ws, customerId, productId, quantity, held);
   return Response.json({ order: { id: o.id } }, { status: 201 });
 }

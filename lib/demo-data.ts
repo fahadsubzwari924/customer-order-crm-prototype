@@ -80,12 +80,5 @@ export const seedOrders: Order[] = [
   order("ORD-2012", "CUS-1010", "kraft-mailer", 4, "Paid", "2026-12-11", "recent"),
 ];
 
-// Simulated CRM only: two contacts someone typed in by hand before the sync existed.
-// The one-time move must match these by email instead of creating second copies.
-export const seedHandEnteredContacts = [
-  { firstname: "Priya", lastname: "Shah", email: "priya.shah@example.com", phone: "+447700900102", company: "Shah Home Goods" },
-  { firstname: "Tom", lastname: "Okafor", email: "tom.okafor@example.com", phone: "", company: "Okafor Print Studio" },
-];
-
 export const FIRST_NEW_CUSTOMER = 1011;
 export const FIRST_NEW_ORDER = 2013;

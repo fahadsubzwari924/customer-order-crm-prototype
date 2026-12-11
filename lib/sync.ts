@@ -8,9 +8,8 @@
 // order, so a restart can't lose a record.
 
 import { randomBytes } from "node:crypto";
-import { CrmError, type CrmAdapter, type CrmMode } from "@/lib/crm/adapter";
+import { CrmError, serverCrmMode, type CrmAdapter } from "@/lib/crm/adapter";
 import { hubspotAdapter } from "@/lib/crm/hubspot";
-import { newSimCrm, simulatedAdapter, type SimCrmState } from "@/lib/crm/simulated";
 import { HELD_REASON } from "@/lib/crm/write-limit";
 import { toContact, toDeal } from "@/lib/crm-mapping";
 import {
@@ -51,8 +50,7 @@ export type Workspace = {
   id: string;
   createdAt: number;
   lastSeen: number;
-  mode: CrmMode;
-  tag: string; // HubSpot mode: added to new ids so visitors never overwrite each other's demo deals
+  tag: string; // added to new ids so visitors never overwrite each other's demo deals in the shared HubSpot account
   customers: Customer[];
   orders: Order[];
   items: Map<string, SyncItem>;
@@ -61,7 +59,6 @@ export type Workspace = {
   nextOrder: number;
   outage: boolean;
   loseNextReply: boolean;
-  sim: SimCrmState;
   move: MoveState;
   busy: boolean;
 };
@@ -113,7 +110,7 @@ function newItem(id: string, kind: SyncItem["kind"], seq: number, status: SyncSt
   };
 }
 
-function buildWorkspace(id: string, mode: CrmMode): Workspace {
+function buildWorkspace(id: string): Workspace {
   const now = Date.now();
   const customers = structuredClone(seedCustomers);
   const orders = structuredClone(seedOrders);
@@ -121,7 +118,6 @@ function buildWorkspace(id: string, mode: CrmMode): Workspace {
     id,
     createdAt: now,
     lastSeen: now,
-    mode,
     tag: randomTag(),
     customers,
     orders,
@@ -131,7 +127,6 @@ function buildWorkspace(id: string, mode: CrmMode): Workspace {
     nextOrder: FIRST_NEW_ORDER,
     outage: false,
     loseNextReply: false,
-    sim: newSimCrm(),
     move: { state: "idle", batch: [], summary: null, runs: 0 },
     busy: false,
   };
@@ -152,22 +147,22 @@ export function findWorkspace(id: string | undefined): Workspace | undefined {
   return registry().workspaces.get(id);
 }
 
-export function createWorkspace(mode: CrmMode): Workspace {
+export function createWorkspace(): Workspace {
   const reg = registry();
   if (reg.workspaces.size >= MAX_WORKSPACES) {
     let oldest: Workspace | undefined;
     for (const w of reg.workspaces.values()) if (!oldest || w.lastSeen < oldest.lastSeen) oldest = w;
     if (oldest) reg.workspaces.delete(oldest.id);
   }
-  const ws = buildWorkspace(randomBytes(12).toString("hex"), mode);
+  const ws = buildWorkspace(randomBytes(12).toString("hex"));
   reg.workspaces.set(ws.id, ws);
   ensureWorker();
   return ws;
 }
 
-/** "Reset demo": same browser, same CRM mode, everything back to seed v1. */
+/** "Reset demo": the app side of this browser's demo goes back to seed v1. Records already in HubSpot stay there. */
 export function resetWorkspace(ws: Workspace): Workspace {
-  const fresh = buildWorkspace(ws.id, ws.mode);
+  const fresh = buildWorkspace(ws.id);
   registry().workspaces.set(ws.id, fresh);
   ws.items = new Map(); // an in-flight tick on the old copy finds nothing more to do
   return fresh;
@@ -179,8 +174,9 @@ export function recordExists(wsId: string | undefined, recordId: string): boolea
   return ws ? ws.items.has(recordId) : SEED_IDS.has(recordId);
 }
 
-export function adapterFor(ws: Workspace): CrmAdapter {
-  return ws.mode === "hubspot" ? hubspotAdapter : simulatedAdapter(ws.sim);
+/** The real HubSpot test account. There is no simulated CRM: without the key, nothing is sent. */
+export function crmAdapter(): CrmAdapter {
+  return hubspotAdapter;
 }
 
 export function customerName(c: Customer): string {
@@ -190,7 +186,7 @@ export function customerName(c: Customer): string {
 // ---------- Creating records ----------
 
 function newId(ws: Workspace, prefix: "CUS" | "ORD", n: number): string {
-  return ws.mode === "hubspot" ? `${prefix}-${n}-${ws.tag}` : `${prefix}-${n}`;
+  return `${prefix}-${n}-${ws.tag}`;
 }
 
 export function addCustomer(ws: Workspace, fields: Omit<Customer, "id" | "signedUp" | "group">, held: boolean): Customer {
@@ -304,24 +300,23 @@ function finishMoveIfSettled(ws: Workspace) {
   const settled = items.every((i) => SETTLED.includes(i.status) || isBlockedOrder(ws, i));
   if (!settled) return;
 
-  let newContacts = 0;
-  let matched = 0;
+  let customers = 0;
   let deals = 0;
   let needFix = 0;
   let waiting = 0;
   let other = 0;
   for (const i of items) {
     if (i.kind === "customer") {
-      if (i.status === "in_crm") {
-        if (i.created === false) matched += 1;
-        else newContacts += 1;
-      } else if (i.status === "failed" && i.attempts.length === 0 && i.reason?.startsWith("Not sent")) needFix += 1;
+      if (i.status === "in_crm") customers += 1;
+      else if (i.status === "failed" && i.attempts.length === 0 && i.reason?.startsWith("Not sent")) needFix += 1;
       else other += 1;
     } else if (i.status === "in_crm") deals += 1;
     else if (isBlockedOrder(ws, i)) waiting += 1;
     else other += 1;
   }
-  let text = `Moved: ${plural(newContacts, "new contact", "new contacts")}, ${matched} matched to existing contacts, ${plural(deals, "deal", "deals")}.`;
+  // Counted from app records, not from HubSpot's new-vs-existing answer, which changes with every
+  // visitor in the shared test account. The keys still make sure nothing is created twice.
+  let text = `Moved: ${plural(customers, "customer", "customers")} and ${plural(deals, "order", "orders")}.`;
   if (needFix > 0) {
     text += ` ${needFix} ${needFix === 1 ? "customer needs" : "customers need"} a fix`;
     if (waiting > 0) text += ` and ${waiting} ${waiting === 1 ? "order is" : "orders are"} waiting for ${needFix === 1 ? "it" : "them"}`;
@@ -344,7 +339,7 @@ function resultText(item: SyncItem, created: boolean, wasSaved: boolean): string
 }
 
 async function send(ws: Workspace, item: SyncItem): Promise<void> {
-  const adapter = adapterFor(ws);
+  const adapter = crmAdapter();
   const now = Date.now();
 
   let customer: Customer | undefined;
@@ -424,6 +419,7 @@ const ACTIVE: SyncStatus[] = ["on_its_way", "retrying", "waiting"];
 
 async function tickWorkspace(ws: Workspace): Promise<void> {
   if (ws.busy) return;
+  if (serverCrmMode() !== "hubspot") return; // CRM not connected yet: queue waits, nothing fake happens
   ws.busy = true;
   try {
     const now = Date.now();
@@ -606,7 +602,7 @@ export function snapshot(ws: Workspace) {
     .map((c) => ({ id: c.id, name: customerName(c) }));
 
   return {
-    crm: ws.mode,
+    crm: serverCrmMode(),
     outage: ws.outage,
     loseNextReply: ws.loseNextReply,
     counters: { inCrm, onItsWay, needsAttention: problems.length },

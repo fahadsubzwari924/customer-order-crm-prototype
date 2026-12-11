@@ -25,7 +25,7 @@ export async function POST(req: NextRequest) {
       { status: 400 },
     );
   }
-  const held = ws.mode === "hubspot" && !allowCrmWrite(clientIp(req.headers));
+  const held = !allowCrmWrite(clientIp(req.headers));
   const c = addCustomer(ws, fields, held);
   return Response.json({ customer: { id: c.id, name: `${c.firstName} ${c.lastName}` } }, { status: 201 });
 }

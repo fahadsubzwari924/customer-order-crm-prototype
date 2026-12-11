@@ -1,6 +1,6 @@
 // The one place the "Demo data" note is rendered. Keep it visible on every page.
-// Wording from build-spec §2: in HubSpot mode the demo does talk to a real CRM
-// test account, so it says "sample records" instead of "not connected".
+// Wording from build-spec §2: the demo talks to a real HubSpot test account,
+// so it says "sample records" instead of "not connected".
 export function DemoBadge() {
   return (
     <span

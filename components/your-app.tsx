@@ -3,7 +3,19 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useSyncState } from "@/components/use-sync-state";
-import { btnPrimary, btnSecondary, cardClass, FieldError, h2Class, inputClass, labelClass, PageHeading, Select, Spinner } from "@/components/ui";
+import {
+  btnPrimary,
+  btnSecondary,
+  cardClass,
+  FieldError,
+  h2Class,
+  inputClass,
+  labelClass,
+  NotConnectedBanner,
+  PageHeading,
+  Select,
+  Spinner,
+} from "@/components/ui";
 import { products } from "@/lib/demo-data";
 import { money } from "@/lib/format";
 import { request } from "@/lib/request";
@@ -26,6 +38,9 @@ export function YourApp() {
         </p>
       </section>
 
+      {state.kind === "ready" && state.data.crm !== "hubspot" ? (
+        <NotConnectedBanner />
+      ) : (
       <div className="grid items-start gap-4 lg:grid-cols-2">
         <SignUpForm
           onCreated={(id) => {
@@ -60,6 +75,7 @@ export function YourApp() {
           )}
         </section>
       </div>
+      )}
     </div>
   );
 }

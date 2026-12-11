@@ -1,9 +1,9 @@
-// Write cap for the public demo in HubSpot mode: user-created records sent to the
-// shared HubSpot test account. In memory, resets on restart. Seed records are exempt
-// (fixed keys, so repeating them never grows the CRM). Simulated mode has no cap.
+// Write cap for the public demo: user-created records sent to the shared HubSpot
+// test account. In memory, resets on restart. Seed records are exempt (fixed keys,
+// so repeating them never grows the CRM).
 
-const PER_IP_PER_DAY = 10;
-const PER_SERVER_PER_DAY = 200;
+const PER_IP_PER_DAY = 30;
+const PER_SERVER_PER_DAY = 300;
 
 type Counter = { day: string; server: number; byIp: Map<string, number> };
 
@@ -21,7 +21,7 @@ function counter(): Counter {
   return g.__orderSyncWriteLimit;
 }
 
-export const HELD_REASON = "Held: demo limit (10 new records a day)";
+export const HELD_REASON = "Held: demo limit (30 new records a day)";
 
 /** Counts one new record for this IP. Returns false when the cap is reached (the record is held, not sent). */
 export function allowCrmWrite(ip: string): boolean {

@@ -131,7 +131,7 @@ async function search(object: "contacts" | "deals", key: string, properties: str
     body: {
       filterGroups: [{ filters: [{ propertyName: key, operator: "HAS_PROPERTY" }] }],
       properties,
-      sorts: [{ propertyName: "createdate", direction: "ASCENDING" }],
+      sorts: [{ propertyName: "hs_lastmodifieddate", direction: "DESCENDING" }],
       limit: 100,
     },
   });
@@ -145,8 +145,6 @@ function p(r: Json, name: string): string {
 }
 
 export const hubspotAdapter: CrmAdapter = {
-  mode: "hubspot",
-
   async upsertContact(input) {
     await ensureProperties();
     try {
@@ -183,7 +181,6 @@ export const hubspotAdapter: CrmAdapter = {
       "email",
       "company",
       "app_customer_id",
-      "hs_object_source",
     ]);
     return rows.map((r) => ({
       id: String(r.id),
@@ -191,7 +188,6 @@ export const hubspotAdapter: CrmAdapter = {
       email: p(r, "email"),
       company: p(r, "company"),
       customerId: p(r, "app_customer_id"),
-      createdBy: p(r, "hs_object_source") === "CRM_UI" ? "Entered by hand" : "Sync",
     }));
   },
 

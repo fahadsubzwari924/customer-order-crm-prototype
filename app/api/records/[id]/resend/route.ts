@@ -9,7 +9,7 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/records/[id
   const ws = await getWorkspace(req);
   const item = ws.items.get(id);
   if (!item) return Response.json({ message: "We can't find that record." }, { status: 404 });
-  if (item.status === "held" && ws.mode === "hubspot" && !allowCrmWrite(clientIp(req.headers))) {
+  if (item.status === "held" && !allowCrmWrite(clientIp(req.headers))) {
     return Response.json({ message: `${HELD_REASON}. Try again tomorrow.` }, { status: 429 });
   }
   const result = resend(ws, id);

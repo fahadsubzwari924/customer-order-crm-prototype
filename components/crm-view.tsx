@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { btnSecondary, cardClass, CrmChip, ErrorBox, h2Class, PageHeading, Spinner } from "@/components/ui";
+import { btnSecondary, cardClass, CrmChip, ErrorBox, h2Class, NotConnectedBanner, PageHeading, Spinner } from "@/components/ui";
 import { MAPPING_TABLE } from "@/lib/crm-mapping";
 import { money } from "@/lib/format";
 import { request } from "@/lib/request";
@@ -66,7 +66,8 @@ export function CrmView() {
         </div>
       )}
       {state.kind === "error" && <ErrorBox message={state.message} onRetry={() => void load(true)} />}
-      {state.kind === "ready" && (
+      {state.kind === "ready" && state.data.crm !== "hubspot" && <NotConnectedBanner />}
+      {state.kind === "ready" && state.data.crm === "hubspot" && (
         <>
           <section aria-labelledby="contacts-heading" className={`${cardClass} min-w-0`}>
             <h2 id="contacts-heading" className={`${h2Class} border-b border-border px-4 py-3 sm:px-5`}>
@@ -79,7 +80,7 @@ export function CrmView() {
                 <table className="w-full min-w-[44rem] text-left text-sm">
                   <thead className="text-xs text-muted">
                     <tr className="border-b border-border">
-                      {["Name", "Email", "Company", "Customer ID", "Created by"].map((h) => (
+                      {["Name", "Email", "Company", "Customer ID"].map((h) => (
                         <th key={h} scope="col" className="px-4 py-2 font-medium first:sm:pl-5">
                           {h}
                         </th>
@@ -97,7 +98,6 @@ export function CrmView() {
                           {c.company || "None"}
                         </td>
                         <td className="px-4 py-2 font-mono text-xs whitespace-nowrap">{c.customerId || "Not set"}</td>
-                        <td className="px-4 py-2 whitespace-nowrap">{c.createdBy}</td>
                       </tr>
                     ))}
                   </tbody>

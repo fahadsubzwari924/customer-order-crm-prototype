@@ -25,7 +25,7 @@ The one-time move of your existing records uses the same path:
 
 ```mermaid
 flowchart LR
-    M["Move existing records"] --> K{"Same key already in the CRM?"}
+    M["Move existing records"] --> K{"Same key already in HubSpot?"}
     K -->|"yes, typed in by hand"| U["Matched and updated, not copied"]
     K -->|"no"| N["Created once"]
     K -->|"bad data, like a broken email"| X["Needs attention: fix it, then Save and resend"]
@@ -36,7 +36,7 @@ flowchart LR
 | What you asked for | Where to see it in the demo | What to click |
 |---|---|---|
 | A new customer or order shows up in the CRM within minutes, with the same fields every time | "Your app (sample)", then "CRM" | Create account, Place order, then open CRM: one contact and one deal, every field filled. The field list is at the bottom of the CRM page |
-| Existing records moved over once, without duplicates | "Sync" page, "Records from before the sync" | Move existing records, then Run the move again: nothing new is added, and the 2 contacts typed in by hand are matched, not doubled |
+| Existing records moved over once, without duplicates | "Sync" page, "Records from before the sync" | Move existing records, then Run the move again: nothing new is added, and contacts already typed into the CRM by hand are matched, not doubled |
 | Anything that doesn't go through is visible, and your team can send it again | "Sync" page, "Needs attention" | Turn on "CRM is down", place an order, wait about 20 s, turn it off, press Resend |
 
 ## Try it in 2 minutes
@@ -47,19 +47,20 @@ flowchart LR
 4. Turn "CRM is down" off and press Resend. It goes through, and the CRM page still shows that order once.
 5. Press "Move existing records". Older customers and orders go over once; one customer with a broken email waits for you to fix it.
 
-The CRM here is a free HubSpot test account (or a built-in simulated one), standing in for your CRM. Everything is sample data. "Reset demo" on the Sync page starts again.
+The demo writes to a free HubSpot test account, standing in for your CRM. Everything is sample data. "Reset demo" on the Sync page resets the app side; records already in HubSpot stay there.
 
 ---
 
 ## For developers
 
-- Stack: Next.js 16 (App Router, TypeScript), one service. No database: the demo keeps the queue in memory, one workspace per browser. In a real build the "to send" entry is a table in your PostgreSQL, written in the same transaction as the customer or order, so a restart can't lose a record.
+- Stack: Next.js 16 (App Router, TypeScript), one service, writing to a HubSpot test account. No database: the demo keeps the queue in memory, one workspace per browser. In a real build the "to send" entry is a table in your PostgreSQL, written in the same transaction as the customer or order, so a restart can't lose a record.
 - Run locally (Node >= 20.9): `npm install`, then `npm run dev` (http://localhost:3000). Production: `npm run build && npm start` (binds 0.0.0.0:$PORT).
-- Health: `GET /api/health` returns `{"status":"ok","crm":"simulated"}` (or `"hubspot"`).
-- Environment variables (names only, see `.env.example`): `HUBSPOT_ACCESS_TOKEN`, optional. Set it and the sync writes to HubSpot; leave it empty and it uses the simulated CRM. Read by server code only.
+- Health: `GET /api/health` returns `{"status":"ok","crm":"hubspot"}`, or `"not_connected"` when the key isn't set.
+- Environment variables (names only, see `.env.example`): `HUBSPOT_ACCESS_TOKEN`, required. It's the HubSpot access key, sent as a Bearer header by server code only. Without it the app shows "CRM: not connected" and sends nothing.
 - Where the logic lives:
   - `lib/sync.ts`: queue, worker, retries, resend, the one-time move.
-  - `lib/crm/adapter.ts`: the CRM interface. `lib/crm/hubspot.ts` and `lib/crm/simulated.ts` implement it; another CRM means one more file like these.
+  - `lib/crm/adapter.ts`: the CRM interface. `lib/crm/hubspot.ts` implements it; your CRM means one more file like that one.
+  - `lib/crm/write-limit.ts`: the public demo's cap (30 new records per visitor a day, 300 in total).
   - `lib/crm-mapping.ts`: the one place that maps app fields to CRM fields.
-- Demo flags: `?simulate=slow` (4 s delay), `?simulate=error` (API error), `?crm=simulated` or `?crm=auto` (fresh demo in that CRM mode), `/crm?simulate=empty`.
+- Demo flags: `?simulate=slow` (4 s delay), `?simulate=error` (API error), `/crm?simulate=empty`.
 - Checked by hand in Chrome on 2026-12-11 (desktop and 375 px mobile). No automated tests by design.

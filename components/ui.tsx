@@ -93,12 +93,25 @@ export function StatusPill({ status, label }: { status: SyncStatus; label: strin
   );
 }
 
-export function CrmChip({ mode }: { mode: "hubspot" | "simulated" }) {
+export function CrmChip({ mode }: { mode: "hubspot" | "not_connected" }) {
   return (
     <span className="inline-flex items-center gap-2 rounded-sm border border-border bg-surface px-2.5 py-1 text-xs font-semibold text-text">
-      <span aria-hidden className={`size-2 rounded-full ${mode === "hubspot" ? "bg-accent" : "bg-muted"}`} />
-      {mode === "hubspot" ? "CRM: HubSpot test account" : "CRM: Simulated"}
+      <span aria-hidden className={`size-2 rounded-full ${mode === "hubspot" ? "bg-success" : "bg-danger"}`} />
+      {mode === "hubspot" ? "CRM: HubSpot test account" : "CRM: not connected"}
     </span>
+  );
+}
+
+/** Shown instead of the sync when HUBSPOT_ACCESS_TOKEN isn't set on the server. No fake data. */
+export function NotConnectedBanner() {
+  return (
+    <div role="status" className={`${cardClass} flex flex-col gap-2 border-danger p-5`}>
+      <p className="font-display text-lg font-semibold">CRM not connected: the server has no HubSpot key yet.</p>
+      <p className="text-sm text-muted">
+        This demo writes to a free HubSpot test account. Until the key is set, nothing is sent and nothing is shown. Once it&apos;s
+        set, new customers and orders start reaching the CRM by themselves.
+      </p>
+    </div>
   );
 }
 

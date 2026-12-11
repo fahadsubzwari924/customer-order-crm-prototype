@@ -1,22 +1,22 @@
 import type { NextRequest } from "next/server";
-import { CrmError } from "@/lib/crm/adapter";
+import { CrmError, serverCrmMode } from "@/lib/crm/adapter";
 import { simulate } from "@/lib/simulate";
-import { adapterFor } from "@/lib/sync";
-import { getWorkspace } from "@/lib/workspace-request";
+import { crmAdapter } from "@/lib/sync";
 
-// GET /api/crm: what the CRM holds right now, read back from the active adapter.
+// GET /api/crm: what the HubSpot test account holds right now, read back from HubSpot.
+// Without the key: { crm: "not_connected" } and empty lists (the page shows "CRM not connected: the server has no HubSpot key yet.").
 // ?simulate=empty returns empty lists (QA for the empty state).
 export async function GET(req: NextRequest) {
   const simulated = await simulate(req, "Couldn't load the CRM records.");
   if (simulated) return simulated;
-  const ws = await getWorkspace(req);
-  if (req.nextUrl.searchParams.get("simulate") === "empty") {
-    return Response.json({ crm: ws.mode, contacts: [], deals: [] });
+  const crm = serverCrmMode();
+  if (crm !== "hubspot" || req.nextUrl.searchParams.get("simulate") === "empty") {
+    return Response.json({ crm, contacts: [], deals: [] }, { headers: { "cache-control": "no-store" } });
   }
   try {
-    const adapter = adapterFor(ws);
+    const adapter = crmAdapter();
     const [contacts, deals] = await Promise.all([adapter.listContacts(), adapter.listDeals()]);
-    return Response.json({ crm: ws.mode, contacts, deals }, { headers: { "cache-control": "no-store" } });
+    return Response.json({ crm, contacts, deals }, { headers: { "cache-control": "no-store" } });
   } catch (err) {
     const message =
       err instanceof CrmError && err.kind === "auth"

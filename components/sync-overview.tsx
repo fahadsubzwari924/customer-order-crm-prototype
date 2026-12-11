@@ -13,6 +13,7 @@ import {
   h2Class,
   inputClass,
   labelClass,
+  NotConnectedBanner,
   PageHeading,
   Spinner,
   StatusPill,
@@ -50,7 +51,8 @@ export function SyncOverview() {
 
       {state.kind === "loading" && <OverviewSkeleton />}
       {state.kind === "error" && <ErrorBox message={state.message} onRetry={reload} />}
-      {state.kind === "ready" && <OverviewReady data={state.data} apply={apply} refresh={refresh} />}
+      {state.kind === "ready" && state.data.crm !== "hubspot" && <NotConnectedBanner />}
+      {state.kind === "ready" && state.data.crm === "hubspot" && <OverviewReady data={state.data} apply={apply} refresh={refresh} />}
     </div>
   );
 }
@@ -309,7 +311,7 @@ function FailurePanel({ data, apply }: { data: Snapshot; apply: Apply }) {
             CRM is down
           </p>
           <p id="outage-help" className="mt-0.5 text-xs text-muted">
-            Every call gets 503. Records retry after 2, 4 and 8 s, then show under Needs attention.
+            Every call to HubSpot gets a 503 before it leaves the app. Records retry after 2, 4 and 8 s, then show under Needs attention.
           </p>
         </div>
         <button
@@ -347,8 +349,8 @@ function FailurePanel({ data, apply }: { data: Snapshot; apply: Apply }) {
         </button>
         <p className="text-xs text-muted">
           {data.loseNextReply
-            ? "Ready: the CRM will save the next record, but its answer won't arrive."
-            : "The CRM saves the next record, but its answer never arrives. The retry updates that same record instead of making a second one."}
+            ? "Ready: HubSpot will save the next record, but its answer won't arrive."
+            : "HubSpot really saves the next record, then its answer is dropped. The retry updates that same record instead of making a second one."}
         </p>
       </div>
       {error && (
@@ -367,12 +369,12 @@ function RealVsMocked() {
         What&apos;s real and what&apos;s mocked
       </h2>
       <p>
-        <span className="font-semibold">Real:</span> the sync rules (queue, retries, match keys, resend), and in HubSpot mode real
-        writes to a free HubSpot test account.
+        <span className="font-semibold">Real:</span> the sync rules (queue, retries, match keys, resend) and every write to a free HubSpot
+        test account, standing in for your CRM.
       </p>
       <p>
         <span className="font-semibold">Mocked:</span> &quot;Your app&quot; is a sample stand-in for your Node.js app; customers and
-        orders are sample data; in Simulated mode the CRM is simulated in memory.
+        orders are sample data; the two failure switches act just before the HubSpot call.
       </p>
       <p>
         <span className="font-semibold">In your build:</span> the queue lives in your PostgreSQL and the target is your CRM&apos;s REST
@@ -409,7 +411,7 @@ function SyncActivity({ data, apply }: { data: Snapshot; apply: Apply }) {
         </div>
         {asking ? (
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-sm">Reset your demo to the sample data?</span>
+            <span className="text-sm">Reset the app side of your demo to the sample data? Records already in HubSpot stay there.</span>
             <button type="button" onClick={() => void reset()} disabled={pending} className={btnPrimary}>
               {pending ? <Spinner /> : null}
               Yes, reset

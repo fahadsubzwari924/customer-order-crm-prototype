@@ -2,7 +2,8 @@
 // demo's HubSpot test account for the client's own CRM means one new file like
 // hubspot.ts, nothing else.
 
-export type CrmMode = "hubspot" | "simulated";
+// "not_connected": HUBSPOT_ACCESS_TOKEN isn't set yet, so nothing is sent (no fake CRM).
+export type CrmMode = "hubspot" | "not_connected";
 
 export type ContactInput = {
   email: string; // match key: update or create by email
@@ -29,7 +30,6 @@ export type CrmContact = {
   email: string;
   company: string;
   customerId: string; // "" when the CRM record has none yet
-  createdBy: "Entered by hand" | "Sync";
 };
 
 export type CrmDeal = {
@@ -42,7 +42,6 @@ export type CrmDeal = {
 };
 
 export interface CrmAdapter {
-  mode: CrmMode;
   upsertContact(c: ContactInput): Promise<UpsertResult>;
   upsertDeal(d: DealInput): Promise<UpsertResult>;
   associate(dealId: string, contactId: string): Promise<void>;
@@ -67,9 +66,9 @@ export class CrmError extends Error {
   }
 }
 
-/** Server config: HubSpot when the token variable is set, else the simulated CRM. Never exposes the value. */
+/** Server config: "hubspot" when the key variable is set (any format), else "not_connected". Never exposes the value. */
 export function serverCrmMode(): CrmMode {
-  return (process.env.HUBSPOT_ACCESS_TOKEN ?? "").trim() ? "hubspot" : "simulated";
+  return (process.env.HUBSPOT_ACCESS_TOKEN ?? "").trim() ? "hubspot" : "not_connected";
 }
 
 export const STAGE_LABEL: Record<string, string> = {
